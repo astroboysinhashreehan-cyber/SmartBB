@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SmartBoard</title>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;700&family=Montserrat:wght@400;700&family=Lobster&family=Pacifico&family=Open+Sans&family=Comic+Neue&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:'Roboto',sans-serif;background:linear-gradient(135deg,#4b0000,#800000);color:#fff;display:flex;flex-direction:column;min-height:100vh;}
+header{background:linear-gradient(135deg,#800000,#b22222);padding:20px;text-align:center;font-size:2rem;font-weight:bold;box-shadow:0 5px 20px rgba(0,0,0,0.5);border-bottom-left-radius:25px;border-bottom-right-radius:25px;position:relative;color:gold;}
+#liveClock{position:absolute;top:15px;right:20px;font-size:1.2rem;font-weight:bold;color:gold;text-shadow:1px 1px 5px black;}
+.toolbar{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;padding:15px;margin:15px auto;max-width:1200px;background: rgba(255,215,0,0.15);backdrop-filter: blur(15px);border-radius:20px;box-shadow:0 10px 30px rgba(0,0,0,0.4);}
+.toolbar button, .toolbar select, .toolbar input[type=color], .toolbar input[type=text]{padding:10px 14px;border:none;border-radius:12px;cursor:pointer;font-size:1rem;transition:0.2s;box-shadow:0 4px 10px rgba(0,0,0,0.3);background:linear-gradient(135deg,#b22222,#ffcc00);color:black;font-weight:bold;}
+.toolbar button:hover, .toolbar select:hover, .toolbar input[type=color]:hover, .toolbar input[type=text]:hover{transform:scale(1.05);box-shadow:0 6px 15px rgba(255,215,0,0.5);}
+#colorPalette{display:flex;flex-wrap:wrap;gap:6px;max-width:600px;margin:10px auto;}
+#colorPalette div{width:30px;height:30px;border-radius:50%;cursor:pointer;border:2px solid gold;transition:0.2s;}
+#colorPalette div:hover{transform:scale(1.2);border-color:#fff;}
+canvas{display:block;margin:20px auto;border-radius:20px;box-shadow:0 15px 40px rgba(0,0,0,0.5);background:#fff8e7;border:5px solid gold;}
+#slidesHistoryContainer{display:flex;flex-direction:column;align-items:center;max-width:1200px;margin:0 auto 20px;}
+#slidesHistoryByDate{background:rgba(255,215,0,0.1);padding:15px;border-radius:15px;width:100%;max-height:250px;overflow-y:auto;box-shadow:0 8px 20px rgba(0,0,0,0.3);}
+#slidesHistoryByDate div{padding:10px;margin:5px 0;border-radius:12px;cursor:pointer;background: linear-gradient(135deg,#800000,#ffcc00);color:black;font-weight:bold;box-shadow:0 4px 12px rgba(0,0,0,0.3);transition:0.2s;}
+#slidesHistoryByDate div:hover{transform:scale(1.03);}
+.ai-bot{position:absolute;background:#fff8e7;padding:10px 16px;border-radius:12px;border:2px solid gold;display:none;font-weight:bold;box-shadow:0 5px 15px rgba(0,0,0,0.4);z-index:1000;color:#800000;}
+.timer-container{display:flex;align-items:center;gap:10px;margin:10px auto;justify-content:center;}
+.timer-container input{width:80px;padding:8px;border-radius:10px;border:1px solid gold;text-align:center;background:#fff8e7;color:#800000;font-weight:bold;}
+.timer-container button{padding:8px 12px;border-radius:10px;border:none;background:linear-gradient(135deg,#b22222,#ffcc00);color:black;cursor:pointer;box-shadow:0 4px 10px rgba(0,0,0,0.3);}
+.timer-container button:hover{transform:scale(1.05);}
+#timerDisplay{font-weight:bold;font-size:1.2rem;color:gold;text-shadow:1px 1px 5px black;}
+#geomTools{display:flex;justify-content:center;gap:15px;margin:10px auto;}
+#geomTools button{padding:10px 14px;border-radius:12px;border:none;cursor:pointer;background:linear-gradient(135deg,#b22222,#ffcc00);color:black;font-weight:bold;box-shadow:0 4px 10px rgba(0,0,0,0.3);}
+#geomTools button:hover{transform:scale(1.05);}
+</style>
+</head>
+<body>
+
+<header>
+  SmartBoard
+  <div id="liveClock"></div>
+</header>
+
+<div class="toolbar">
+  <label>Page Type:
+    <select id="pageType">
+      <option value="plain">Plain</option>
+      <option value="volleyball">Volleyball Court</option>
+      <option value="music">Music Notes</option>
+      <option value="blocked">Blocked Notes</option>
+    </select>
+  </label>
+
+  <label>Page Color: <input type="color" id="pageColor" value="#fff8e7"></label>
+  <label>Draw Color: <input type="color" id="drawColor" value="#800000"></label>
+
+  <label>Font:
+    <select id="fontSelect">
+      <option value="Roboto">Roboto</option>
+      <option value="Montserrat">Montserrat</option>
+      <option value="Comic Neue">Comic Neue</option>
+      <option value="Lobster">Lobster</option>
+      <option value="Pacifico">Pacifico</option>
+      <option value="Open Sans">Open Sans</option>
+    </select>
+  </label>
+
+  <button id="addPage">Add Page</button>
+  <button id="prevPage">◀ Prev</button>
+  <button id="nextPage">Next ▶</button>
+  <button id="clearCanvas">Clear</button>
+
+  <label>Text: <input type="text" id="textInput" placeholder="Type here..."></label>
+  <button id="addText">Add Text</button>
+  <button id="emojiBtn">😀 Emojis</button>
+  <button id="exportPDF">Export PDF</button>
+</div>
+
+<div id="colorPalette"></div>
+
+<div id="geomTools">
+  <button id="rulerBtn">Ruler</button>
+  <button id="compassBtn">Compass</button>
+  <button id="protractorBtn">Protractor</button>
+</div>
+
+<div class="timer-container">
+  <label>Set Timer (HH:MM:SS)</label>
+  <input type="number" id="timerHours" min="0" max="10" placeholder="HH">
+  <input type="number" id="timerMinutes" min="0" max="59" placeholder="MM">
+  <input type="number" id="timerSeconds" min="0" max="59" placeholder="SS">
+  <button id="startTimer">Start</button>
+  <button id="pauseTimer">Pause</button>
+  <button id="resetTimer">Reset</button>
+  <div id="timerDisplay">00:00:00</div>
+</div>
+
+<canvas id="board" width="1200" height="700"></canvas>
+
+<div id="slidesHistoryContainer">
+  <label>Select Date: <input type="date" id="datePicker"></label>
+  <div id="slidesHistoryByDate"></div>
+</div>
+
+<div class="ai-bot" id="aiBot"></div>
+
+<script>
+// ===== LIVE IST CLOCK =====
+function updateClock(){
+  const now=new Date();
+  const utc=now.getTime()+(now.getTimezoneOffset()*60000);
+  const istOffset=5.5*60*60000;
+  const ist=new Date(utc+istOffset);
+  const h=String(ist.getHours()).padStart(2,'0');
+  const m=String(ist.getMinutes()).padStart(2,'0');
+  const s=String(ist.getSeconds()).padStart(2,'0');
+  document.getElementById('liveClock').innerText=`${h}:${m}:${s}`;
+}
+setInterval(updateClock,1000);
+updateClock();
+
+// ===== CANVAS =====
+const canvas=document.getElementById('board');
+const ctx=canvas.getContext('2d');
+let drawing=false, drawColor='#800000', font='Roboto', currentPageType='plain', geomTool=null;
+let startX,startY;
+
+// ===== PAGES =====
+let pages=[]; 
+let currentPageIndex=-1;
+
+// ===== ADD NEW PAGE =====
+function addNewPage(){
+    if(currentPageIndex>=0){
+        pages[currentPageIndex]=canvas.toDataURL();
+        saveSlide();
+    }
+    ctx.fillStyle=document.getElementById('pageColor').value;
+    ctx.fillRect(0,0,canvas.width,canvas.height);
+    drawTemplate();
+    pages.push(canvas.toDataURL());
+    currentPageIndex=pages.length-1;
+    updateHistory(document.getElementById('datePicker').value);
+}
+document.getElementById('addPage').addEventListener('click',addNewPage);
+
+function nextPage(){
+    if(currentPageIndex<pages.length-1){
+        pages[currentPageIndex]=canvas.toDataURL();
+        currentPageIndex++;
+        const img=new Image(); img.src=pages[currentPageIndex];
+        img.onload=()=>ctx.drawImage(img,0,0,canvas.width,canvas.height);
+    }
+}
+function prevPage(){
+    if(currentPageIndex>0){
+        pages[currentPageIndex]=canvas.toDataURL();
+        currentPageIndex--;
+        const img=new Image(); img.src=pages[currentPageIndex];
+        img.onload=()=>ctx.drawImage(img,0,0,canvas.width,canvas.height);
+    }
+}
+document.getElementById('nextPage').addEventListener('click',nextPage);
+document.getElementById('prevPage').addEventListener('click',prevPage);
+
+// ===== DRAW =====
+canvas.addEventListener('mousedown',e=>{drawing=true; startX=e.offsetX; startY=e.offsetY;});
+canvas.addEventListener('mouseup',e=>{drawing=false; if(geomTool==='ruler'){ctx.beginPath(); ctx.moveTo(startX,startY); ctx.lineTo(e.offsetX,e.offsetY); ctx.strokeStyle=drawColor; ctx.lineWidth=3; ctx.stroke();}});
+canvas.addEventListener('mouseleave',()=>drawing=false);
+canvas.addEventListener('mousemove',e=>{
+    if(!drawing) return;
+    if(!geomTool){
+        ctx.fillStyle=drawColor;
+        ctx.beginPath();
+        ctx.arc(e.offsetX,e.offsetY,4,0,Math.PI*2);
+        ctx.fill();
+    }
+});
+
+// ===== DRAW TEMPLATES =====
+function drawTemplate(){
+    ctx.fillStyle=document.getElementById('pageColor').value;
+    ctx.fillRect(0,0,canvas.width,canvas.height);
+    if(currentPageType==='volleyball'){ctx.strokeStyle='#800000'; ctx.lineWidth=3; ctx.strokeRect(100,100,1000,500); ctx.beginPath(); ctx.moveTo(100,350); ctx.lineTo(1100,350); ctx.stroke();}
+    else if(currentPageType==='music'){ctx.strokeStyle='#800000'; for(let i=150;i<600;i+=30){ctx.beginPath(); ctx.moveTo(50,i); ctx.lineTo(1150,i); ctx.stroke();}}
+    else if(currentPageType==='blocked'){ctx.strokeStyle='#b22222'; ctx.lineWidth=1.5; const lineHeight=40; for(let y=50;y<canvas.height;y+=lineHeight){ctx.beginPath(); ctx.moveTo(50,y); ctx.lineTo(canvas.width-50,y); ctx.stroke(); ctx.beginPath(); ctx.arc(30,y-10,5,0,Math.PI*2); ctx.fillStyle='#b22222'; ctx.fill();}}
+}
+document.getElementById('pageType').addEventListener('change',e=>{currentPageType=e.target.value; drawTemplate();});
+document.getElementById('pageColor').addEventListener('change',drawTemplate);
+document.getElementById('drawColor').addEventListener('change',e=>drawColor=e.target.value);
+document.getElementById('fontSelect').addEventListener('change',e=>font=e.target.value);
+document.getElementById('clearCanvas').addEventListener('click',drawTemplate);
+
+// ===== TEXT =====
+document.getElementById('addText').addEventListener('click',()=>{
+    const text=document.getElementById('textInput').value;
+    if(!text.trim()) return;
+    ctx.font=`30px ${font}`;
+    ctx.fillStyle=drawColor;
+    ctx.fillText(text,50,50);
+    aiCheck(text,50,50);
+    document.getElementById('textInput').value='';
+});
+
+// ===== EMOJIS =====
+document.getElementById('emojiBtn').addEventListener('click',()=>{
+  const emojis=['😀','🎵','🏐','📝','⭐','💡','📚','🦁'];
+  const emoji=emojis[Math.floor(Math.random()*emojis.length)];
+  ctx.font=`40px ${font}`;
+  ctx.fillText(emoji,100+Math.random()*500,100+Math.random()*300);
+});
+
+// ===== COLOR PALETTE =====
+const paletteColors=['#ff0000','#ff7f00','#ffff00','#7fff00','#00ff00','#00ff7f','#00ffff','#007fff','#0000ff','#7f00ff','#ff00ff','#ff007f','#000000','#555555','#aaaaaa','#ffffff','#ffb3b3','#ffcc99','#ffff99','#ccff99','#99ff99','#99ffcc','#99ffff','#99ccff','#9999ff','#cc99ff','#ff99ff','#ff99cc','#ff6699','#ff9966','#66ff99','#66ffcc'];
+const colorContainer=document.getElementById('colorPalette');
+paletteColors.forEach(c=>{ const div=document.createElement('div'); div.style.background=c; div.addEventListener('click',()=>drawColor=c); colorContainer.appendChild(div); });
+
+// ===== GEOMETRICAL TOOLS =====
+document.getElementById('rulerBtn').addEventListener('click',()=>geomTool='ruler');
+document.getElementById('compassBtn').addEventListener('click',()=>geomTool='compass'); 
+document.getElementById('protractorBtn').addEventListener('click',()=>geomTool='protractor'); 
+
+// ===== LESSON PLANNER =====
+let slidesByDate=JSON.parse(localStorage.getItem('guestSlides')||'{}');
+function saveSlide(){
+    const dataURL=canvas.toDataURL();
+    const today=new Date().toISOString().split('T')[0];
+    if(!slidesByDate[today]) slidesByDate[today]=[];
+    slidesByDate[today].push(dataURL);
+    localStorage.setItem('guestSlides',JSON.stringify(slidesByDate));
+    updateHistory(today);
+}
+function updateHistory(date){
+    const container=document.getElementById('slidesHistoryByDate');
+    container.innerHTML='';
+    if(!slidesByDate[date]) return;
+    slidesByDate[date].forEach((slide,idx)=>{
+        const div=document.createElement('div');
+        div.innerText=`Slide ${idx+1}`;
+        div.addEventListener('click',()=>{
+            const img=new Image(); img.src=slide;
+            img.onload=()=>ctx.drawImage(img,0,0,canvas.width,canvas.height);
+        });
+        container.appendChild(div);
+    });
+}
+document.getElementById('datePicker').addEventListener('change',e=>{updateHistory(e.target.value);});
+
+// ===== AI BOT =====
+const aiBot=document.getElementById('aiBot');
+function aiCheck(text,x=50,y=50){
+  let suggestion='';
+  if(text.toLowerCase().includes('mistak')) suggestion='Did you mean "mistake"?';
+  if(text.toLowerCase().includes('teh')) suggestion='Did you mean "the"?';
+  if(text.match(/2\+2/)||text.match(/2 \+ 2/)) suggestion='Answer: 4';
+  if(!suggestion) return;
+  aiBot.innerText=suggestion;
+  aiBot.style.display='block';
+  aiBot.style.top=(y+20)+'px';
+  aiBot.style.left=(x+50)+'px';
+  setTimeout(()=>aiBot.style.display='none',3000);
+}
+
+// ===== PDF EXPORT =====
+document.getElementById('exportPDF').addEventListener('click',()=>{
+  const link=document.createElement('a');
+  link.href=canvas.toDataURL('image/png');
+  link.download='slide.png';
+  link.click();
+});
+
+// ===== TIMER =====
+let timerInterval=null, totalSeconds=0;
+const beep=new Audio('https://actions.google.com/sounds/v1/alarms/alarm_clock.ogg');
+function updateTimerDisplay(){let h=Math.floor(totalSeconds/3600),m=Math.floor((totalSeconds%3600)/60),s=totalSeconds%60;document.getElementById('timerDisplay').innerText=`${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;}
+document.getElementById('startTimer').addEventListener('click',()=>{
+  if(timerInterval) clearInterval(timerInterval);
+  const h=parseInt(document.getElementById('timerHours').value)||0;
+  const m=parseInt(document.getElementById('timerMinutes').value)||0;
+  const s=parseInt(document.getElementById('timerSeconds').value)||0;
+  totalSeconds=Math.min(h*3600+m*60+s,36000);
+  updateTimerDisplay();
+  timerInterval=setInterval(()=>{if(totalSeconds<=0){clearInterval(timerInterval);beep.play();}else{totalSeconds--;updateTimerDisplay();}},1000);
+});
+document.getElementById('pauseTimer').addEventListener('click',()=>clearInterval(timerInterval));
+document.getElementById('resetTimer').addEventListener('click',()=>{clearInterval(timerInterval);totalSeconds=0;updateTimerDisplay();});
+
+// ===== INIT =====
+addNewPage();
+</script>
+</body>
+</html>
